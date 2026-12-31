@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>智慧打卡與下班計時器</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#1c1c1c" />
   <style>
     :root {
       --bg: #1c1c1c;
@@ -42,24 +44,9 @@
       gap: 12px;
     }
 
-    h1 {
-      margin: 0;
-      font-size: 24px;
-      font-weight: 700;
-    }
-
-    .date-line {
-      color: var(--accent);
-      font-size: 14px;
-      margin-top: 2px;
-    }
-
-    .status-line {
-      color: var(--sub);
-      font-size: 13px;
-      margin-top: 2px;
-      min-height: 18px;
-    }
+    h1 { margin: 0; font-size: 24px; font-weight: 700; }
+    .date-line { color: var(--accent); font-size: 14px; margin-top: 2px; }
+    .status-line { color: var(--sub); font-size: 13px; margin-top: 2px; min-height: 18px; }
 
     .card {
       background: var(--card);
@@ -78,52 +65,20 @@
       .panes { grid-template-columns: 1fr; }
     }
 
-    .pane-label {
-      font-size: 13px;
-      color: var(--sub);
-      margin-bottom: 6px;
-    }
-
-    .pane-time {
-      font-size: 24px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      margin-bottom: 4px;
-    }
-
-    .pane-note {
-      font-size: 12px;
-      color: var(--sub);
-    }
+    .pane-label { font-size: 13px; color: var(--sub); margin-bottom: 6px; }
+    .pane-time { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; margin-bottom: 4px; }
+    .pane-note { font-size: 12px; color: var(--sub); }
 
     .pane-sys {
       background: var(--err-bg);
       border-color: var(--err-border);
       transition: background 0.2s ease, border-color 0.2s ease;
     }
+    .pane-sys.ok { background: var(--ok-bg); border-color: var(--ok-border); }
+    .pane-sys .pane-label, .pane-sys .pane-note { color: var(--text); opacity: 0.92; }
 
-    .pane-sys.ok {
-      background: var(--ok-bg);
-      border-color: var(--ok-border);
-    }
-
-    .pane-sys .pane-label,
-    .pane-sys .pane-note {
-      color: var(--text);
-      opacity: 0.92;
-    }
-
-    .timer-card {
-      text-align: center;
-      padding: 18px 16px;
-    }
-
-    .timer-title {
-      font-size: 14px;
-      color: var(--sub);
-      margin-bottom: 6px;
-    }
-
+    .timer-card { text-align: center; padding: 18px 16px; }
+    .timer-title { font-size: 14px; color: var(--sub); margin-bottom: 6px; }
     .timer-value {
       font-family: Consolas, "Courier New", monospace;
       font-size: 44px;
@@ -132,11 +87,7 @@
       letter-spacing: 1px;
       margin-bottom: 12px;
     }
-
-    .timer-value.overtime,
-    .accent-ok {
-      color: var(--green);
-    }
+    .timer-value.overtime, .accent-ok { color: var(--green); }
 
     .progress-wrap {
       width: 100%;
@@ -146,7 +97,6 @@
       overflow: hidden;
       margin-bottom: 8px;
     }
-
     .progress-bar {
       height: 100%;
       width: 0%;
@@ -155,27 +105,10 @@
       transition: width 0.3s ease;
     }
 
-    .meta-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 13px;
-      color: var(--sub);
-    }
-
-    .row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
-      margin-bottom: 10px;
-    }
-
+    .meta-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--sub); }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
     .row:last-child { margin-bottom: 0; }
-
-    label {
-      font-size: 13px;
-      color: var(--sub);
-    }
+    label { font-size: 13px; color: var(--sub); }
 
     input, textarea {
       background: var(--surface);
@@ -186,11 +119,7 @@
       font-size: 14px;
       outline: none;
     }
-
-    input:focus, textarea:focus {
-      border-color: var(--accent);
-    }
-
+    input:focus, textarea:focus { border-color: var(--accent); }
     .grow { flex: 1 1 160px; }
 
     button {
@@ -203,28 +132,11 @@
       background: var(--surface);
       color: var(--text);
     }
+    button.primary { background: var(--accent); color: #111111; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
 
-    button.primary {
-      background: var(--accent);
-      color: #111111;
-    }
-
-    button:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
-    details {
-      margin-top: 8px;
-    }
-
-    summary {
-      cursor: pointer;
-      color: var(--sub);
-      font-size: 13px;
-      user-select: none;
-    }
-
+    details { margin-top: 8px; }
+    summary { cursor: pointer; color: var(--sub); font-size: 13px; user-select: none; }
     textarea {
       width: 100%;
       min-height: 92px;
@@ -242,7 +154,6 @@
       gap: 6px;
       margin-top: 8px;
     }
-
     .history-item {
       display: flex;
       justify-content: space-between;
@@ -254,15 +165,9 @@
       font-family: Consolas, monospace;
       font-size: 12px;
     }
-
     .badge-ok { color: var(--green); font-weight: 700; }
     .badge-err { color: var(--error); font-weight: 700; }
-
-    .footer {
-      text-align: center;
-      color: #8c8c8c;
-      font-size: 12px;
-    }
+    .footer { text-align: center; color: #8c8c8c; font-size: 12px; }
   </style>
 </head>
 <body>
@@ -341,7 +246,7 @@
       </div>
     </section>
 
-    <div id="footerLine" class="footer">網頁版 · 儲存於瀏覽器 localStorage</div>
+    <div id="footerLine" class="footer">GitHub Pages 版 · 儲存於瀏覽器 localStorage</div>
   </main>
 
   <script>
@@ -352,7 +257,7 @@
     const MIN_PUNCH_GAP_HOURS = 1;
     const EARLIEST_WORK_HOUR = 8;
     const MAX_HISTORY_DAYS = 30;
-    const STORAGE_KEY = "punch_clock_web_v1";
+    const STORAGE_KEY = "punch_clock_github_v1";
     const WEEKDAY_ZH = ["日", "一", "二", "三", "四", "五", "六"];
 
     const state = {
@@ -412,10 +317,7 @@
       const remainingSec = (clockOutDt - now) / 1000;
       const ratio = Math.max(0, Math.min(1, elapsedSec / totalSec));
       return {
-        actualDt,
-        effectiveDt,
-        min8hDt,
-        clockOutDt,
+        actualDt, effectiveDt, min8hDt, clockOutDt,
         isEarlyClamped: actualDt < earliestDt,
         elapsedSec: Math.max(0, elapsedSec),
         remainingSec,
@@ -426,13 +328,9 @@
 
     function check8hCompliance(punchInStr, sysOutStr, refDate) {
       const sched = computeSchedule(punchInStr, refDate);
-      if (!sysOutStr) {
-        return { state: "error", status: "無下班刷卡", sysOutDt: null, workedHours: 0 };
-      }
+      if (!sysOutStr) return { state: "error", status: "無下班刷卡", sysOutDt: null, workedHours: 0 };
       const sysOutDt = timeToDate(refDate, sysOutStr);
-      if (!sysOutDt) {
-        return { state: "error", status: "無下班刷卡", sysOutDt: null, workedHours: 0 };
-      }
+      if (!sysOutDt) return { state: "error", status: "無下班刷卡", sysOutDt: null, workedHours: 0 };
       const gapHours = (sysOutDt - sched.actualDt) / (3600 * 1000);
       if (gapHours < MIN_PUNCH_GAP_HOURS) {
         return { state: "error", status: "尚未打下班卡", sysOutDt, workedHours: 0 };
@@ -467,15 +365,10 @@
       }
       const keys = Object.keys(state.records).sort();
       if (keys.length > MAX_HISTORY_DAYS) {
-        for (const k of keys.slice(0, keys.length - MAX_HISTORY_DAYS)) {
-          delete state.records[k];
-        }
+        for (const k of keys.slice(0, keys.length - MAX_HISTORY_DAYS)) delete state.records[k];
       }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        employee_id: state.employeeId,
-        records: state.records,
-      }));
-      $("footerLine").textContent = `工號：${state.employeeId} · 網頁版 · localStorage`;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ employee_id: state.employeeId, records: state.records }));
+      $("footerLine").textContent = `工號：${state.employeeId} · GitHub Pages 版 · localStorage`;
     }
 
     function loadLocal() {
@@ -487,9 +380,7 @@
           state.employeeId = String(raw.employee_id);
           $("empInput").value = state.employeeId;
         }
-        if (raw.records && typeof raw.records === "object") {
-          state.records = raw.records;
-        }
+        if (raw.records && typeof raw.records === "object") state.records = raw.records;
         const entry = state.records[tStr];
         if (entry && parseTimeStr(entry.punch_in)) {
           state.punchIn = parseTimeStr(entry.punch_in);
@@ -516,23 +407,17 @@
       }
       const res = check8hCompliance(state.punchIn, state.systemClockOut, now);
       card.classList.toggle("ok", res.state === "ok");
-      $("sysOutVal").textContent = res.sysOutDt
-        ? res.sysOutDt.toTimeString().slice(0, 8)
-        : "--:--:--";
-      $("sysOutNote").textContent = res.state === "ok"
-        ? `OK（${res.workedHours.toFixed(2)}h）`
-        : `異常：${res.status}`;
+      $("sysOutVal").textContent = res.sysOutDt ? res.sysOutDt.toTimeString().slice(0, 8) : "--:--:--";
+      $("sysOutNote").textContent = res.state === "ok" ? `OK（${res.workedHours.toFixed(2)}h）` : `異常：${res.status}`;
     }
 
     function parseHtmlRecords(htmlText, empId) {
       const doc = new DOMParser().parseFromString(htmlText, "text/html");
       const target = String(empId).trim();
       const parsed = {};
-
       for (const table of doc.querySelectorAll("table")) {
         const rows = [...table.querySelectorAll("tr")];
         let headerIdx = -1, cDate = -1, cEmp = -1, cStart = -1, cEnd = -1;
-
         rows.forEach((tr, rIdx) => {
           if (headerIdx !== -1) return;
           const cells = [...tr.children].map((c) => c.textContent.replace(/\s+/g, "").replace(/（/g, "(").replace(/）/g, ")"));
@@ -540,12 +425,9 @@
           const e = cells.findIndex((t) => t.includes("員工編號"));
           const s = cells.findIndex((t) => t.includes("刷卡記錄(起)") || t.includes("刷卡紀錄(起)"));
           const o = cells.findIndex((t) => t.includes("刷卡記錄(迄)") || t.includes("刷卡紀錄(迄)"));
-          if (d !== -1 && e !== -1 && s !== -1) {
-            headerIdx = rIdx; cDate = d; cEmp = e; cStart = s; cEnd = o;
-          }
+          if (d !== -1 && e !== -1 && s !== -1) { headerIdx = rIdx; cDate = d; cEmp = e; cStart = s; cEnd = o; }
         });
         if (headerIdx === -1) continue;
-
         for (const tr of rows.slice(headerIdx + 1)) {
           const cols = [...tr.children].map((c) => c.textContent.trim());
           if (cols.length <= Math.max(cDate, cEmp, cStart)) continue;
@@ -575,12 +457,9 @@
       for (const [k, row] of Object.entries(parsed)) {
         const prev = state.records[k] || {};
         state.records[k] = {
-          employee_id: state.employeeId,
-          date: k,
-          punch_in: row.punch_in,
-          system_clock_out: row.system_clock_out || "",
-          source: "company",
-          alerted: Boolean(prev.alerted),
+          employee_id: state.employeeId, date: k,
+          punch_in: row.punch_in, system_clock_out: row.system_clock_out || "",
+          source: "company", alerted: Boolean(prev.alerted),
           updated_at: new Date().toLocaleString("zh-TW", { hour12: false }),
         };
       }
@@ -596,9 +475,7 @@
       state.punchIn = parseTimeStr(todayRow.punch_in);
       state.systemClockOut = parseTimeStr(todayRow.system_clock_out);
       state.source = "company";
-      if (prevIn !== state.punchIn && !computeSchedule(state.punchIn, new Date()).isOvertime) {
-        state.alertedToday = false;
-      }
+      if (prevIn !== state.punchIn && !computeSchedule(state.punchIn, new Date()).isOvertime) state.alertedToday = false;
       $("timeInput").value = state.punchIn;
       if (state.systemClockOut) $("sysOutInput").value = state.systemClockOut;
       saveLocal();
@@ -617,14 +494,11 @@
       $("fetchBtn").disabled = true;
       $("fetchBtn").textContent = "查詢中...";
       setStatus(`正在連線查詢工號 ${emp}...`, "var(--accent)");
-
-      const url = `${COMPANY_RECORD_URL}?Id=${encodeURIComponent(emp)}`;
       try {
-        const resp = await fetch(url, { cache: "no-store" });
+        const resp = await fetch(`${COMPANY_RECORD_URL}?Id=${encodeURIComponent(emp)}`, { cache: "no-store" });
         const buf = await resp.arrayBuffer();
         const html = new TextDecoder("big5", { fatal: false }).decode(buf);
-        const parsed = parseHtmlRecords(html, emp);
-        applyParsedRecords(parsed, "已從公司紀錄更新");
+        applyParsedRecords(parseHtmlRecords(html, emp), "已從公司紀錄更新");
       } catch (_) {
         $("htmlFallbackBox").open = true;
         setStatus("瀏覽器無法直連內網或遭 CORS 阻擋，請改用下方貼上 HTML 或手動輸入", "var(--error)");
@@ -645,8 +519,7 @@
       }
       for (const k of keys) {
         const e = state.records[k];
-        const ref = new Date(`${k}T12:00:00`);
-        const comp = check8hCompliance(e.punch_in, e.system_clock_out, ref);
+        const comp = check8hCompliance(e.punch_in, e.system_clock_out, new Date(`${k}T12:00:00`));
         const item = document.createElement("div");
         item.className = "history-item";
         item.innerHTML = `
@@ -780,8 +653,7 @@
     $("parseHtmlBtn").onclick = () => {
       const html = $("htmlPasteArea").value.trim();
       if (!html) return alert("請先貼上 HTML");
-      const parsed = parseHtmlRecords(html, state.employeeId);
-      applyParsedRecords(parsed, "已從貼上 HTML 解析");
+      applyParsedRecords(parseHtmlRecords(html, state.employeeId), "已從貼上 HTML 解析");
     };
 
     $("fetchBtn").onclick = fetchCompany;
@@ -796,6 +668,12 @@
       sec.style.display = show ? "block" : "none";
       if (show) renderHistory();
     };
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
 
     loadLocal();
     tick();
