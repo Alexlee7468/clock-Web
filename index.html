@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>智慧打卡與下班計時器</title>
+  <style>
+    :root {
+      --bg: #1c1c1c;
+      --card: #2b2b2b;
+      --surface: #383838;
+      --accent: #60cdff;
+      --green: #6ccb5f;
+      --text: #f3f3f3;
+      --sub: #b5b5b5;
+      --error: #ff7a7a;
+      --border: #424242;
+      --ok-bg: #1e4620;
+      --ok-border: #3b873e;
+      --err-bg: #5a1f24;
+      --err-border: #b53a45;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Microsoft JhengHei UI", "PingFang TC", system-ui, -apple-system, sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 20px 14px 36px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 740px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .date-line {
+      color: var(--accent);
+      font-size: 14px;
+      margin-top: 2px;
+    }
+
+    .status-line {
+      color: var(--sub);
+      font-size: 13px;
+      margin-top: 2px;
+      min-height: 18px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+    }
+
+    .panes {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .panes { grid-template-columns: 1fr; }
+    }
+
+    .pane-label {
+      font-size: 13px;
+      color: var(--sub);
+      margin-bottom: 6px;
+    }
+
+    .pane-time {
+      font-size: 24px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 4px;
+    }
+
+    .pane-note {
+      font-size: 12px;
+      color: var(--sub);
+    }
+
+    .pane-sys {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .pane-sys.ok {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+    }
+
+    .pane-sys .pane-label,
+    .pane-sys .pane-note {
+      color: var(--text);
+      opacity: 0.92;
+    }
+
+    .timer-card {
+      text-align: center;
+      padding: 18px 16px;
+    }
+
+    .timer-title {
+      font-size: 14px;
+      color: var(--sub);
+      margin-bottom: 6px;
+    }
+
+    .timer-value {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 44px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+
+    .timer-value.overtime,
+    .accent-ok {
+      color: var(--green);
+    }
+
+    .progress-wrap {
+      width: 100%;
+      height: 12px;
+      background: var(--surface);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--sub);
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .row:last-child { margin-bottom: 0; }
+
+    label {
+      font-size: 13px;
+      color: var(--sub);
+    }
+
+    input, textarea {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid #4d4d4d;
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    input:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .grow { flex: 1 1 160px; }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #111111;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    details {
+      margin-top: 8px;
+    }
+
+    summary {
+      cursor: pointer;
+      color: var(--sub);
+      font-size: 13px;
+      user-select: none;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 92px;
+      margin-top: 8px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      resize: vertical;
+    }
+
+    .history-list {
+      max-height: 220px;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+    }
+
+    .badge-ok { color: var(--green); font-weight: 700; }
+    .badge-err { color: var(--error); font-weight: 700; }
+
+    .footer {
+      text-align: center;
+      color: #8c8c8c;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>智慧打卡與下班計時器</h1>
+      <div id="dateLine" class="date-line"></div>
+      <div id="statusLine" class="status-line">正在初始化...</div>
+    </header>
+
+    <section class="panes">
+      <div class="card">
+        <div class="pane-label">上班打卡時間</div>
+        <div id="punchInVal" class="pane-time">--:--:--</div>
+        <div id="effectiveNote" class="pane-note">早於 08:00 採計 08:00</div>
+      </div>
+
+      <div class="card">
+        <div class="pane-label">預計下班時間</div>
+        <div id="clockOutVal" class="pane-time" style="color: var(--accent);">--:--:--</div>
+        <div class="pane-note">工時 9 小時（08:00 前皆 17:00）</div>
+      </div>
+
+      <div id="sysOutCard" class="card pane-sys">
+        <div class="pane-label">系統下班卡</div>
+        <div id="sysOutVal" class="pane-time">--:--:--</div>
+        <div id="sysOutNote" class="pane-note">尚未確認</div>
+      </div>
+    </section>
+
+    <section class="card timer-card">
+      <div id="countdownTitle" class="timer-title">尚未設定今日上班時間</div>
+      <div id="countdownVal" class="timer-value">--:--:--</div>
+      <div class="progress-wrap">
+        <div id="progressBar" class="progress-bar"></div>
+      </div>
+      <div class="meta-row">
+        <span id="progressPct">進度 0.0%</span>
+        <span id="elapsedVal">已計時 00:00:00</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <label for="empInput">工號：</label>
+        <input id="empInput" type="text" value="100641" style="width: 130px;" />
+        <button id="saveEmpBtn" type="button">儲存工號</button>
+        <button id="notifyBtn" type="button">啟用通知</button>
+      </div>
+
+      <div class="row">
+        <input id="timeInput" class="grow" type="text" placeholder="手動修正上班時間（HH:MM 或 HH:MM:SS）" />
+        <button id="updateTimeBtn" class="primary" type="button">更新時間</button>
+        <button id="fetchBtn" type="button">重抓公司紀錄</button>
+      </div>
+
+      <div class="row">
+        <button id="toggleHistoryBtn" class="grow" type="button">歷史紀錄</button>
+        <button id="resetAlertBtn" class="grow" type="button">重設提醒</button>
+      </div>
+
+      <details id="htmlFallbackBox">
+        <summary>若瀏覽器被 CORS 阻擋：貼上公司刷卡頁 HTML 或直接填下班卡時間</summary>
+        <div class="row" style="margin-top: 8px;">
+          <input id="sysOutInput" class="grow" type="text" placeholder="手動設定系統下班卡（HH:MM 或 HH:MM:SS）" />
+          <button id="setSysOutBtn" type="button">套用下班卡</button>
+        </div>
+        <textarea id="htmlPasteArea" placeholder="貼上 index3.asp 網頁原始碼後按解析..."></textarea>
+        <div class="row" style="margin-top: 6px;">
+          <button id="parseHtmlBtn" class="primary" type="button">解析 HTML</button>
+        </div>
+      </details>
+
+      <div id="historySection" style="display: none;">
+        <div id="historyList" class="history-list"></div>
+      </div>
+    </section>
+
+    <div id="footerLine" class="footer">網頁版 · 儲存於瀏覽器 localStorage</div>
+  </main>
+
+  <script>
+    const EMPLOYEE_DEFAULT = "100641";
+    const COMPANY_RECORD_URL = "https://bpm.axiomtek.com.tw/coc/index3.asp";
+    const WORK_HOURS = 9;
+    const MIN_COMPLIANCE_HOURS = 8;
+    const MIN_PUNCH_GAP_HOURS = 1;
+    const EARLIEST_WORK_HOUR = 8;
+    const MAX_HISTORY_DAYS = 30;
+    const STORAGE_KEY = "punch_clock_web_v1";
+    const WEEKDAY_ZH = ["日", "一", "二", "三", "四", "五", "六"];
+
+    const state = {
+      employeeId: EMPLOYEE_DEFAULT,
+      currentDateStr: todayStr(new Date()),
+      punchIn: null,
+      systemClockOut: null,
+      source: "",
+      alertedToday: false,
+      records: {},
+      lastTickMs: Date.now(),
+      isFetching: false,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function todayStr(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function formatDateZh(d) {
+      return `${d.getFullYear()} 年 ${String(d.getMonth() + 1).padStart(2, "0")} 月 ${String(d.getDate()).padStart(2, "0")} 日  星期${WEEKDAY_ZH[d.getDay()]}`;
+    }
+
+    function parseTimeStr(raw) {
+      if (!raw) return null;
+      const m = String(raw).trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+      if (!m) return null;
+      const h = Number(m[1]), min = Number(m[2]), s = m[3] ? Number(m[3]) : 0;
+      if (h > 23 || min > 59 || s > 59) return null;
+      return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function timeToDate(baseDate, timeStr) {
+      const norm = parseTimeStr(timeStr);
+      if (!norm) return null;
+      const [h, m, s] = norm.split(":").map(Number);
+      return new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate(), h, m, s);
+    }
+
+    function formatDuration(sec) {
+      const total = Math.max(0, Math.round(Math.abs(sec)));
+      const h = Math.floor(total / 3600);
+      const m = Math.floor((total % 3600) / 60);
+      const s = total % 60;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function computeSchedule(punchInStr, now) {
+      const actualDt = timeToDate(now, punchInStr);
+      const earliestDt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), EARLIEST_WORK_HOUR, 0, 0);
+      const effectiveDt = actualDt < earliestDt ? earliestDt : actualDt;
+      const min8hDt = new Date(effectiveDt.getTime() + MIN_COMPLIANCE_HOURS * 3600 * 1000);
+      const clockOutDt = new Date(effectiveDt.getTime() + WORK_HOURS * 3600 * 1000);
+      const totalSec = WORK_HOURS * 3600;
+      const elapsedSec = (now - effectiveDt) / 1000;
+      const remainingSec = (clockOutDt - now) / 1000;
+      const ratio = Math.max(0, Math.min(1, elapsedSec / totalSec));
+      return {
+        actualDt,
+        effectiveDt,
+        min8hDt,
+        clockOutDt,
+        isEarlyClamped: actualDt < earliestDt,
+        elapsedSec: Math.max(0, elapsedSec),
+        remainingSec,
+        progressPct: ratio * 100,
+        isOvertime: remainingSec <= 0,
+      };
+    }
+
+    function check8hCompliance(punchInStr, sysOutStr, refDate) {
+      const sched = computeSchedule(punchInStr, refDate);
+      if (!sysOutStr) {
+        return { state: "error", status: "無下班刷卡", sysOutDt: null, workedHours: 0 };
+      }
+      const sysOutDt = timeToDate(refDate, sysOutStr);
+      if (!sysOutDt) {
+        return { state: "error", status: "無下班刷卡", sysOutDt: null, workedHours: 0 };
+      }
+      const gapHours = (sysOutDt - sched.actualDt) / (3600 * 1000);
+      if (gapHours < MIN_PUNCH_GAP_HOURS) {
+        return { state: "error", status: "尚未打下班卡", sysOutDt, workedHours: 0 };
+      }
+      const workedHours = (sysOutDt - sched.effectiveDt) / (3600 * 1000);
+      const compliant = sysOutDt >= sched.min8hDt;
+      return {
+        state: compliant ? "ok" : "error",
+        status: compliant ? "符合 8 小時規範" : "未滿 8 小時規範",
+        sysOutDt,
+        workedHours,
+      };
+    }
+
+    function setStatus(msg, color = "var(--sub)") {
+      $("statusLine").textContent = msg;
+      $("statusLine").style.color = color;
+    }
+
+    function saveLocal() {
+      const nowStr = new Date().toLocaleString("zh-TW", { hour12: false });
+      if (state.punchIn && state.currentDateStr) {
+        state.records[state.currentDateStr] = {
+          employee_id: state.employeeId,
+          date: state.currentDateStr,
+          punch_in: state.punchIn,
+          system_clock_out: state.systemClockOut || "",
+          source: state.source || "manual",
+          alerted: state.alertedToday,
+          updated_at: nowStr,
+        };
+      }
+      const keys = Object.keys(state.records).sort();
+      if (keys.length > MAX_HISTORY_DAYS) {
+        for (const k of keys.slice(0, keys.length - MAX_HISTORY_DAYS)) {
+          delete state.records[k];
+        }
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        employee_id: state.employeeId,
+        records: state.records,
+      }));
+      $("footerLine").textContent = `工號：${state.employeeId} · 網頁版 · localStorage`;
+    }
+
+    function loadLocal() {
+      const tStr = todayStr(new Date());
+      state.currentDateStr = tStr;
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+        if (raw.employee_id) {
+          state.employeeId = String(raw.employee_id);
+          $("empInput").value = state.employeeId;
+        }
+        if (raw.records && typeof raw.records === "object") {
+          state.records = raw.records;
+        }
+        const entry = state.records[tStr];
+        if (entry && parseTimeStr(entry.punch_in)) {
+          state.punchIn = parseTimeStr(entry.punch_in);
+          state.systemClockOut = parseTimeStr(entry.system_clock_out);
+          state.source = entry.source || "local";
+          state.alertedToday = Boolean(entry.alerted);
+          $("timeInput").value = state.punchIn;
+          if (state.systemClockOut) $("sysOutInput").value = state.systemClockOut;
+          setStatus(`已載入今日紀錄（${state.punchIn}）`);
+          return true;
+        }
+      } catch (_) {}
+      setStatus("尚無今日紀錄，可按「重抓公司紀錄」或手動輸入");
+      return false;
+    }
+
+    function refreshComplianceUI(now = new Date()) {
+      const card = $("sysOutCard");
+      if (!state.punchIn) {
+        card.classList.remove("ok");
+        $("sysOutVal").textContent = "--:--:--";
+        $("sysOutNote").textContent = "尚未確認";
+        return;
+      }
+      const res = check8hCompliance(state.punchIn, state.systemClockOut, now);
+      card.classList.toggle("ok", res.state === "ok");
+      $("sysOutVal").textContent = res.sysOutDt
+        ? res.sysOutDt.toTimeString().slice(0, 8)
+        : "--:--:--";
+      $("sysOutNote").textContent = res.state === "ok"
+        ? `OK（${res.workedHours.toFixed(2)}h）`
+        : `異常：${res.status}`;
+    }
+
+    function parseHtmlRecords(htmlText, empId) {
+      const doc = new DOMParser().parseFromString(htmlText, "text/html");
+      const target = String(empId).trim();
+      const parsed = {};
+
+      for (const table of doc.querySelectorAll("table")) {
+        const rows = [...table.querySelectorAll("tr")];
+        let headerIdx = -1, cDate = -1, cEmp = -1, cStart = -1, cEnd = -1;
+
+        rows.forEach((tr, rIdx) => {
+          if (headerIdx !== -1) return;
+          const cells = [...tr.children].map((c) => c.textContent.replace(/\s+/g, "").replace(/（/g, "(").replace(/）/g, ")"));
+          const d = cells.findIndex((t) => t.includes("日期"));
+          const e = cells.findIndex((t) => t.includes("員工編號"));
+          const s = cells.findIndex((t) => t.includes("刷卡記錄(起)") || t.includes("刷卡紀錄(起)"));
+          const o = cells.findIndex((t) => t.includes("刷卡記錄(迄)") || t.includes("刷卡紀錄(迄)"));
+          if (d !== -1 && e !== -1 && s !== -1) {
+            headerIdx = rIdx; cDate = d; cEmp = e; cStart = s; cEnd = o;
+          }
+        });
+        if (headerIdx === -1) continue;
+
+        for (const tr of rows.slice(headerIdx + 1)) {
+          const cols = [...tr.children].map((c) => c.textContent.trim());
+          if (cols.length <= Math.max(cDate, cEmp, cStart)) continue;
+          const dm = cols[cDate].match(/(\d{2,4})[./-](\d{1,2})[./-](\d{1,2})/);
+          if (!dm) continue;
+          let y = Number(dm[1]);
+          if (y < 1911) y += 1911;
+          const key = `${y}-${String(dm[2]).padStart(2, "0")}-${String(dm[3]).padStart(2, "0")}`;
+          if (cols[cEmp].replace(/\s+/g, "") !== target) continue;
+          const pIn = (cols[cStart].match(/(\d{1,2}:\d{2}(?::\d{2})?)/) || [])[1];
+          const pOut = cEnd !== -1 ? (cols[cEnd].match(/(\d{1,2}:\d{2}(?::\d{2})?)/) || [])[1] : "";
+          const normIn = parseTimeStr(pIn);
+          if (!normIn) continue;
+          const normOut = parseTimeStr(pOut) || "";
+          const prev = parsed[key];
+          parsed[key] = {
+            punch_in: prev && prev.punch_in < normIn ? prev.punch_in : normIn,
+            system_clock_out: prev && prev.system_clock_out > normOut ? prev.system_clock_out : normOut,
+          };
+        }
+      }
+      return parsed;
+    }
+
+    function applyParsedRecords(parsed, msgPrefix = "已更新公司紀錄") {
+      const tStr = todayStr(new Date());
+      for (const [k, row] of Object.entries(parsed)) {
+        const prev = state.records[k] || {};
+        state.records[k] = {
+          employee_id: state.employeeId,
+          date: k,
+          punch_in: row.punch_in,
+          system_clock_out: row.system_clock_out || "",
+          source: "company",
+          alerted: Boolean(prev.alerted),
+          updated_at: new Date().toLocaleString("zh-TW", { hour12: false }),
+        };
+      }
+      const todayRow = parsed[tStr];
+      if (!todayRow) {
+        saveLocal();
+        setStatus(`查無 ${tStr} 工號 ${state.employeeId} 的刷卡紀錄`, "var(--error)");
+        renderHistory();
+        return;
+      }
+      const prevIn = state.punchIn;
+      state.currentDateStr = tStr;
+      state.punchIn = parseTimeStr(todayRow.punch_in);
+      state.systemClockOut = parseTimeStr(todayRow.system_clock_out);
+      state.source = "company";
+      if (prevIn !== state.punchIn && !computeSchedule(state.punchIn, new Date()).isOvertime) {
+        state.alertedToday = false;
+      }
+      $("timeInput").value = state.punchIn;
+      if (state.systemClockOut) $("sysOutInput").value = state.systemClockOut;
+      saveLocal();
+      refreshComplianceUI();
+      renderHistory();
+      setStatus(`${msgPrefix}（${state.punchIn}）`, "var(--green)");
+      tick();
+    }
+
+    async function fetchCompany() {
+      if (state.isFetching) return;
+      const emp = $("empInput").value.trim();
+      if (!emp) return alert("請輸入工號");
+      state.employeeId = emp;
+      state.isFetching = true;
+      $("fetchBtn").disabled = true;
+      $("fetchBtn").textContent = "查詢中...";
+      setStatus(`正在連線查詢工號 ${emp}...`, "var(--accent)");
+
+      const url = `${COMPANY_RECORD_URL}?Id=${encodeURIComponent(emp)}`;
+      try {
+        const resp = await fetch(url, { cache: "no-store" });
+        const buf = await resp.arrayBuffer();
+        const html = new TextDecoder("big5", { fatal: false }).decode(buf);
+        const parsed = parseHtmlRecords(html, emp);
+        applyParsedRecords(parsed, "已從公司紀錄更新");
+      } catch (_) {
+        $("htmlFallbackBox").open = true;
+        setStatus("瀏覽器無法直連內網或遭 CORS 阻擋，請改用下方貼上 HTML 或手動輸入", "var(--error)");
+      } finally {
+        state.isFetching = false;
+        $("fetchBtn").disabled = false;
+        $("fetchBtn").textContent = "重抓公司紀錄";
+      }
+    }
+
+    function renderHistory() {
+      const list = $("historyList");
+      list.innerHTML = "";
+      const keys = Object.keys(state.records).sort().reverse();
+      if (!keys.length) {
+        list.innerHTML = `<div class="history-item"><span>尚無歷史紀錄</span></div>`;
+        return;
+      }
+      for (const k of keys) {
+        const e = state.records[k];
+        const ref = new Date(`${k}T12:00:00`);
+        const comp = check8hCompliance(e.punch_in, e.system_clock_out, ref);
+        const item = document.createElement("div");
+        item.className = "history-item";
+        item.innerHTML = `
+          <span>${k}  起 ${e.punch_in} / 迄 ${e.system_clock_out || "--:--:--"}</span>
+          <span class="${comp.state === "ok" ? "badge-ok" : "badge-err"}">${comp.state === "ok" ? "OK" : "異常"}</span>
+        `;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = "套用";
+        btn.onclick = () => {
+          state.punchIn = parseTimeStr(e.punch_in);
+          state.systemClockOut = parseTimeStr(e.system_clock_out);
+          state.source = "manual";
+          $("timeInput").value = state.punchIn;
+          if (state.systemClockOut) $("sysOutInput").value = state.systemClockOut;
+          saveLocal();
+          refreshComplianceUI();
+          tick();
+        };
+        item.appendChild(btn);
+        list.appendChild(item);
+      }
+    }
+
+    function tick() {
+      const now = new Date();
+      const gap = (now.getTime() - state.lastTickMs) / 1000;
+      state.lastTickMs = now.getTime();
+      const tStr = todayStr(now);
+      $("dateLine").textContent = formatDateZh(now);
+
+      if (tStr !== state.currentDateStr) {
+        state.currentDateStr = tStr;
+        state.punchIn = null;
+        state.systemClockOut = null;
+        state.source = "";
+        state.alertedToday = false;
+        $("timeInput").value = "";
+        $("sysOutInput").value = "";
+        refreshComplianceUI(now);
+        setStatus("已跨日，請按「重抓公司紀錄」或手動輸入");
+      } else if (gap > 15) {
+        setStatus("偵測到休眠喚醒，已同步時間", "var(--accent)");
+      }
+
+      if (!state.punchIn) {
+        $("punchInVal").textContent = "--:--:--";
+        $("clockOutVal").textContent = "--:--:--";
+        $("countdownTitle").textContent = "尚未設定今日上班時間";
+        $("countdownVal").textContent = "--:--:--";
+        $("countdownVal").classList.remove("overtime");
+        $("progressBar").style.width = "0%";
+        $("progressPct").textContent = "進度 0.0%";
+        $("elapsedVal").textContent = "已計時 00:00:00";
+        refreshComplianceUI(now);
+        return;
+      }
+
+      const info = computeSchedule(state.punchIn, now);
+      $("punchInVal").textContent = info.actualDt.toTimeString().slice(0, 8);
+      $("clockOutVal").textContent = info.clockOutDt.toTimeString().slice(0, 8);
+      $("effectiveNote").textContent = info.isEarlyClamped
+        ? `已早於 08:00，自 ${info.effectiveDt.toTimeString().slice(0, 8)} 起算`
+        : `實際起算時間：${info.effectiveDt.toTimeString().slice(0, 8)}`;
+
+      $("progressBar").style.width = `${info.progressPct.toFixed(1)}%`;
+      $("progressPct").textContent = `進度 ${info.progressPct.toFixed(1)}%`;
+      $("elapsedVal").textContent = `已計時 ${formatDuration(info.elapsedSec)}`;
+      refreshComplianceUI(now);
+
+      if (info.isOvertime) {
+        $("countdownTitle").textContent = `已滿 ${WORK_HOURS} 小時（超時顯示）`;
+        $("countdownVal").textContent = "+" + formatDuration(info.remainingSec);
+        $("countdownVal").classList.add("overtime");
+        $("clockOutVal").classList.add("accent-ok");
+        if (!state.alertedToday) {
+          state.alertedToday = true;
+          saveLocal();
+          if ("Notification" in window && Notification.permission === "granted") {
+            new Notification("下班時間提醒", {
+              body: `今日已滿 ${WORK_HOURS} 小時工時（預計下班 ${info.clockOutDt.toTimeString().slice(0, 8)}）`,
+            });
+          }
+        }
+      } else {
+        $("countdownTitle").textContent = "距離預計下班時間還有";
+        $("countdownVal").textContent = formatDuration(info.remainingSec);
+        $("countdownVal").classList.remove("overtime");
+        $("clockOutVal").classList.remove("accent-ok");
+      }
+    }
+
+    $("saveEmpBtn").onclick = () => {
+      const emp = $("empInput").value.trim();
+      if (!emp) return alert("請輸入工號");
+      state.employeeId = emp;
+      saveLocal();
+      setStatus(`已更新工號為 ${emp}`, "var(--accent)");
+    };
+
+    $("notifyBtn").onclick = async () => {
+      if (!("Notification" in window)) return alert("此瀏覽器不支援通知");
+      const perm = await Notification.requestPermission();
+      setStatus(perm === "granted" ? "已啟用桌面通知" : "未授權桌面通知");
+    };
+
+    $("updateTimeBtn").onclick = () => {
+      const norm = parseTimeStr($("timeInput").value);
+      if (!norm) return alert("請輸入有效的 24 小時制時間，例如 08:30 或 08:30:15");
+      state.currentDateStr = todayStr(new Date());
+      state.punchIn = norm;
+      state.source = "manual";
+      if (!computeSchedule(norm, new Date()).isOvertime) state.alertedToday = false;
+      $("timeInput").value = norm;
+      saveLocal();
+      refreshComplianceUI();
+      setStatus(`已手動更新上班時間為 ${norm}`, "var(--accent)");
+      tick();
+    };
+
+    $("setSysOutBtn").onclick = () => {
+      const norm = parseTimeStr($("sysOutInput").value);
+      if (!norm) return alert("請輸入有效的下班卡時間，例如 17:10");
+      state.systemClockOut = norm;
+      saveLocal();
+      refreshComplianceUI();
+      renderHistory();
+      setStatus(`已更新系統下班卡為 ${norm}`, "var(--accent)");
+    };
+
+    $("parseHtmlBtn").onclick = () => {
+      const html = $("htmlPasteArea").value.trim();
+      if (!html) return alert("請先貼上 HTML");
+      const parsed = parseHtmlRecords(html, state.employeeId);
+      applyParsedRecords(parsed, "已從貼上 HTML 解析");
+    };
+
+    $("fetchBtn").onclick = fetchCompany;
+    $("resetAlertBtn").onclick = () => {
+      state.alertedToday = false;
+      saveLocal();
+      setStatus("已重設今日下班提醒狀態", "var(--accent)");
+    };
+    $("toggleHistoryBtn").onclick = () => {
+      const sec = $("historySection");
+      const show = sec.style.display === "none";
+      sec.style.display = show ? "block" : "none";
+      if (show) renderHistory();
+    };
+
+    loadLocal();
+    tick();
+    setInterval(tick, 1000);
+  </script>
+</body>
+</html>
